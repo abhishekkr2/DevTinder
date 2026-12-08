@@ -2,6 +2,7 @@ const express = require("express");
 
 const requestRouter = express.Router();
 const { userAuth } = require("../middlewares/auth");
+const { userLimiter } = require("../middlewares/rateLimiter");   // 👈 new import
 const ConnectionRequest = require("../model/connectionRequest");
 const User = require("../model/user");
 const sendEmail = require("../utils/sendEmail");
@@ -10,6 +11,7 @@ const sendEmail = require("../utils/sendEmail");
 requestRouter.post(
   "/request/send/:status/:toUserId",
   userAuth,
+  userLimiter,   // 👈 added
   async (req, res) => {
     // here userauth verify
 
@@ -34,8 +36,8 @@ requestRouter.post(
       // if there is existing connection request
       const existingConnectionRequest = await ConnectionRequest.findOne({
         $or: [
-          { fromUserId, toUserId }, // means wether user has sent req before or not if sent not allowed to send again
-          { fromUserId: toUserId, toUserId: fromUserId }, // other user is sending to me
+          { fromUserId, toUserId },
+          { fromUserId: toUserId, toUserId: fromUserId },
         ],
       });
       if (existingConnectionRequest) {
@@ -44,7 +46,6 @@ requestRouter.post(
           .send({ message: "Connection Request already exist" });
       }
 
-      // creating instance
       const connectionRequest = new ConnectionRequest({
         fromUserId,
         toUserId,
@@ -54,8 +55,8 @@ requestRouter.post(
       const data = await connectionRequest.save();
 
       const emailRes = await sendEmail.run(
-        "New connection request!", // subject
-        `${req.user.firstName} is interested in you`, // body
+        "New connection request!",
+        `${req.user.firstName} is interested in you`,
         toUser.emailId,
       );
       console.log(emailRes);
@@ -75,6 +76,7 @@ requestRouter.post(
 requestRouter.post(
   "/request/review/:status/:requestId",
   userAuth,
+  userLimiter,   // 👈 added
   async (req, res) => {
     try {
       const loggedinuser = req.user;

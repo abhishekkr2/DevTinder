@@ -1,5 +1,6 @@
 const express =require("express");
 const { userAuth } = require("../middlewares/auth");
+const { userLimiter } = require("../middlewares/rateLimiter");   // 👈 new import
 const ConnectionRequest = require("../model/connectionRequest");
 const { connection } = require("mongoose");
 const userRouter = express.Router();
@@ -7,14 +8,14 @@ const User = require("../model/user");
 
 
 // get all pending connection request
-userRouter.get("/user/requests/received", userAuth, async (req,res) =>{
+userRouter.get("/user/requests/received", userAuth, userLimiter, async (req,res) =>{   // 👈 added
 try{
     const loggedinuser = req.user;
 
     const connectionRequests = await ConnectionRequest.find({
         toUserId : loggedinuser._id,
         status : "interested"
-    }).populate("fromUserId", ["firstName", "lastName","photoUrl","skills","gender","age"]);  // fetch the name from user schema
+    }).populate("fromUserId", ["firstName", "lastName","photoUrl","skills","gender","age"]);
 
     res.json({message : " data fetched successfully",
         data: connectionRequests,
@@ -28,7 +29,7 @@ catch(err){
 });
 
 // get all connections - accepted
-userRouter.get("/user/connections" , userAuth, async (req,res) => {
+userRouter.get("/user/connections" , userAuth, userLimiter, async (req,res) => {   // 👈 added
     try{
         const loggedinuser = req.user;
 
@@ -56,7 +57,7 @@ userRouter.get("/user/connections" , userAuth, async (req,res) => {
 })
 
 //feed api
-userRouter.get("/user/feed", userAuth, async(req,res) => {
+userRouter.get("/user/feed", userAuth, userLimiter, async(req,res) => {   // 👈 added
     try{
        const loggedinuser = req.user;
 

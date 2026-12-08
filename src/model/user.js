@@ -16,6 +16,7 @@ const userSchema = mongoose.Schema(
     lastName: {
       type: String,
       maxLength: 15,
+      required: true,
     },
 
     emailID: {

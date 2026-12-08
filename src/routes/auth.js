@@ -3,6 +3,7 @@ const bcrypt = require('bcrypt');
 const {validatesignup}=require('../utils/validation');
 const User=require("../model/user");
 const {userAuth} = require("../middlewares/auth")
+const {authLimiter} = require("../middlewares/rateLimiter")   // 👈 new import
 
 
 
@@ -10,7 +11,7 @@ const {userAuth} = require("../middlewares/auth")
 const authRouter = express.Router();
 
 //sign up - adding user to db
-authRouter.post("/signup",async (req,res)=>{
+authRouter.post("/signup", authLimiter, async (req,res)=>{     // 👈 authLimiter added
 
      try{
           //validation
@@ -27,7 +28,7 @@ authRouter.post("/signup",async (req,res)=>{
     const token = await savedUser.getJWT()
           //Add Tooken to cookies and send back to user
           res.cookie("token",token);
-     res.json({message:"user added successfully",data:savedUser});
+     res.status(201).json({message:"user added successfully",data:savedUser});
      }
      catch(err){
           res.status(400).send("error: user not added : " + err.message);
@@ -36,7 +37,7 @@ authRouter.post("/signup",async (req,res)=>{
 });
 
 //LogIn
-authRouter.post("/Login",async(req,res) =>{
+authRouter.post("/Login", authLimiter, async(req,res) =>{      // 👈 authLimiter added
      try{
           const {emailID,password}=req.body;
          const user = await User.findOne({emailID:emailID}).select("+password") ;
@@ -48,9 +49,14 @@ authRouter.post("/Login",async(req,res) =>{
 
                const token = await user.getJWT()
           //Add Tooken to cookies and send back to user
-          res.cookie("token",token);
+          res.cookie("token", token, {
+          httpOnly: true,
+          secure: true,
+          sameSite: "strict",
+          expires: new Date(Date.now() + 24 * 60 * 60 * 1000) 
+          });
      
-          res.json(user);
+          res.status(200).json(user);
          }
          else{
           throw new Error("invalid credentials");
@@ -58,7 +64,7 @@ authRouter.post("/Login",async(req,res) =>{
      
      }
      catch(err){
-          res.status(400).send("error: " + err.message);
+           res.status(400).json({ message: err.message });
      }
 
 });
